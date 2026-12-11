@@ -238,6 +238,9 @@
 	 * with GPIO0_D0 high (Android's rfkill drives it high, and the
 	 * regulator core turned it off, i.e. high, only after 30 s of being
 	 * unused). As the SDIO vmmc it's on while the host scans.
+	 * Not boot-on: the module only boots its firmware after a real power
+	 * cycle, so let the regulator drive it low at probe until the SDIO host
+	 * powers it up (warm reboots and mainline U-Boot leave it on).
 	 */
 	wifi_en: wifi-en {
 		compatible = "regulator-fixed";
@@ -246,7 +249,6 @@
 		regulator-max-microvolt = <3300000>;
 		gpio = <&gpio0 RK_PD0 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
-		regulator-boot-on;
 		vin-supply = <&vcc12v_dc>;
 	};
 };
@@ -277,10 +279,6 @@
 
 &pinctrl {
 	sdmmc0 {
-		sdmmc0_det_pin: sdmmc0-det-pin {
-			rockchip,pins = <2 RK_PA6 RK_FUNC_GPIO &pcfg_pull_up>;
-		};
-
 		sdmmc0_pwren_l: sdmmc0-pwren-l {
 			rockchip,pins = <6 RK_PA7 RK_FUNC_GPIO &pcfg_pull_none>;
 		};
@@ -499,8 +497,11 @@
 
 /*
  * SD 2.0 only: VCCIO2 is a fixed 3.3 V, no UHS, no vqmmc. Card detect via
- * GPIO (SDMMC0_DET_L, GPIO2_A6), so hot-plug survives the controller being
- * runtime-suspended. The sdmmc0_pwren function pin (GPIO6_A1) isn't connected.
+ * cd-gpios (SDMMC0_DET_L, GPIO2_A6), so hot-plug survives the controller being
+ * runtime-suspended, but the pin stays muxed as sdmmc0_detn: RK3538 switches
+ * sdmmc0 D2/D3 (GPIO2_A2/A3) to jtag_cpu while the controller's own detect
+ * says "no card", and grf.c doesn't disable that for RK3538.
+ * The sdmmc0_pwren function pin (GPIO6_A1) isn't connected.
  */
 &sdmmc0 {
 	bus-width = <4>;
@@ -510,7 +511,7 @@
 	disable-wp;
 	max-frequency = <50000000>;
 	pinctrl-names = "default";
-	pinctrl-0 = <&sdmmc0_clk_pins &sdmmc0_cmd_pins &sdmmc0_det_pin &sdmmc0_bus4_pins>;
+	pinctrl-0 = <&sdmmc0_clk_pins &sdmmc0_cmd_pins &sdmmc0_detn_pins &sdmmc0_bus4_pins>;
 	rockchip,default-sample-phase = <90>;
 	supports-sd;
 	vmmc-supply = <&vcc3v3_sd0>;
