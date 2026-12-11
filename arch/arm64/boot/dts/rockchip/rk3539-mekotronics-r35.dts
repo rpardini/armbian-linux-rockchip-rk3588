@@ -496,18 +496,19 @@
 };
 
 /*
- * SD 2.0 only: VCCIO2 is a fixed 3.3 V, no UHS, no vqmmc. Card detect via
- * cd-gpios (SDMMC0_DET_L, GPIO2_A6), so hot-plug survives the controller being
- * runtime-suspended, but the pin stays muxed as sdmmc0_detn: RK3538 switches
- * sdmmc0 D2/D3 (GPIO2_A2/A3) to jtag_cpu while the controller's own detect
- * says "no card", and grf.c doesn't disable that for RK3538.
+ * SD 2.0 only: VCCIO2 is a fixed 3.3 V, no UHS, no vqmmc.
+ * Card detect is the controller's own sdmmc0_detn (GPIO2_A6), not cd-gpios:
+ * RK3538 switches sdmmc0 D2/D3 (GPIO2_A2/A3) to jtag_cpu while the
+ * controller's detect says "no card", and grf.c doesn't disable that for
+ * RK3538. cd-gpios would mux GPIO2_A6 as GPIO (the gpio driver does that on
+ * direction_input, whatever pinctrl-0 says), so the card identifies but every
+ * data read fails. Hot-plug still works: this sdmmc never runtime-suspends.
  * The sdmmc0_pwren function pin (GPIO6_A1) isn't connected.
  */
 &sdmmc0 {
 	bus-width = <4>;
 	cap-mmc-highspeed;
 	cap-sd-highspeed;
-	cd-gpios = <&gpio2 RK_PA6 GPIO_ACTIVE_LOW>;
 	disable-wp;
 	max-frequency = <50000000>;
 	pinctrl-names = "default";
